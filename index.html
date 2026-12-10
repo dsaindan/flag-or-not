@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flag or Not?</title>
+<meta name="claude:search" content="A pass-and-play party game for teens about healthy and unhealthy relationships. Friends read juicy group-chat evidence from a story, secretly flag each moment green, yellow or red, then flip their votes at once and argue out the splits before a plot twist changes everything. Styled like a courtroom comic with halftone dots, verdict stamps and chunky chat bubbles. Flags collect into a Flag Book that unlocks personal Standards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Space+Grotesk:wght@500;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE  loud, funny, a little dramatic: a group chat that thinks it's a courtroom
+   IDEA   a comic-book courtroom where the evidence is screenshots
+   PICTURE the exhibit panel: a comic frame full of chunky chat bubbles, stamped with verdicts
+   COLOUR cream halftone paper, ink black, court red, verdict yellow; flags green/yellow/red; hot pink + lime only on chat bubbles
+   TYPE   Bangers for shouting, Space Grotesk for reading, VT323 for phone metadata
+   LAYOUT one column stage under a red masthead; big flag buttons; same order on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff4e0,#1b1416);--dot:light-dark(#ecd9b6,#33262a);--pg:light-dark(#111,#fff4e0);--ink:#111;--paper:#fffaf0;--red:#d7262e;--yel:#ffd400;--grn:#3bbf5a;--pink:#ff3fa4;--lime:#c6ff3d;--mut:light-dark(#6b5b45,#c9b49a);--sh:light-dark(#111,#ff3fa4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg) radial-gradient(var(--dot) 1.3px,transparent 1.5px) 0 0/10px 10px;color:var(--pg);font:16px/1.5 'Space Grotesk',system-ui,sans-serif;overflow-x:clip}
+.bang{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.04em;line-height:1}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.btn{font-family:Bangers,Impact,sans-serif;letter-spacing:.06em;font-size:24px;min-height:54px;padding:8px 26px;background:var(--yel);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--sh);transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--sh)}.btn:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--sh)}
+.btn.alt{background:var(--paper)}.btn.red{background:var(--red);color:#fff}.btn.sm{font-size:19px;min-height:46px;padding:6px 16px;box-shadow:4px 4px 0 var(--sh)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.mast{background:var(--red);color:#fff;border-bottom:5px solid var(--ink);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(16px,4vw)}
+.mast .logo{font-size:32px;margin-right:auto;text-shadow:3px 3px 0 var(--ink)}
+.mast .tag{background:var(--ink);color:var(--yel);font-size:19px;padding:3px 10px}
+.mast .mute{font-family:VT323,monospace;font-size:20px;color:#fff;border:2px solid #fff;padding:2px 10px;min-height:36px}
+.stage{max-width:760px;margin:0 auto;padding:22px max(16px,4vw) 60px;display:grid;gap:20px}
+.panel{background:var(--paper);color:var(--ink);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--sh);padding:18px;position:relative}
+.cap{background:var(--yel);color:var(--ink);border:3px solid var(--ink);display:inline-block;padding:4px 12px;font-size:20px;transform:rotate(-1.5deg)}
+.lead{font-size:18px;margin:0}
+.mut{color:var(--mut)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.center{text-align:center;justify-items:center}
+.scroll{overflow-x:auto}
+</style>
+<div id="app"></div>
+
+<style>
+/* title */
+.hero{padding:16px 0 4px;text-align:center;display:grid;justify-items:center;gap:14px}
+.hero h1{font-size:clamp(64px,15vw,128px);color:var(--yel);-webkit-text-stroke:3px var(--ink);text-shadow:7px 7px 0 var(--ink);transform:rotate(-3deg);margin:0}
+.hero .sub{font-size:20px;font-weight:700;max-width:30ch;margin:0}
+.fan{display:flex;justify-content:center;gap:4px;margin:6px 0 4px}
+.fan i{display:grid;place-items:center;width:96px;height:120px;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--sh);font-style:normal;font-size:26px;color:var(--ink)}
+.fan i:nth-child(1){background:var(--grn);transform:rotate(-12deg) translateY(10px)}.fan i:nth-child(2){background:var(--yel);transform:translateY(-6px)}.fan i:nth-child(3){background:var(--red);color:#fff;transform:rotate(12deg) translateY(10px)}
+.rules{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.rules span{background:var(--paper);color:var(--ink);border:3px solid var(--ink);padding:4px 12px;font-size:21px}
+.rules span:nth-child(odd){transform:rotate(-2deg)}.rules span:nth-child(even){transform:rotate(2deg)}
+/* players */
+.plist{display:grid;gap:10px}
+.prow{display:flex;gap:10px;align-items:center}
+.av{width:44px;height:44px;flex:none;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-family:Bangers,sans-serif;font-size:24px;color:var(--ink)}
+.prow input{flex:1;font:inherit;font-size:18px;font-weight:700;padding:10px 12px;border:3px solid var(--ink);background:#fff;color:var(--ink);min-height:48px}
+.x{width:44px;height:44px;border:3px solid var(--ink);background:#fff;color:var(--ink);font-size:22px;font-weight:700}
+.tog{display:flex;gap:10px;align-items:center;font-weight:700;margin-top:8px}
+.tog input{width:24px;height:24px;accent-color:var(--red)}
+/* cases */
+.cases{display:grid;gap:16px}
+.case{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;text-align:left;width:100%}
+.case .no{width:70px;height:82px;background:var(--yel);border:4px solid var(--ink);display:grid;place-items:center;font-size:40px;transform:rotate(-4deg)}
+.case h3{font-size:30px;margin:0}
+.case p{margin:2px 0 0}
+.case.lock{opacity:.55}
+.case .st{font-family:VT323,monospace;font-size:20px}
+</style>
+
+<style>
+/* exhibit + chat */
+.exh{padding:0}
+.exh .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--ink);color:#fff;padding:8px 14px;flex-wrap:wrap}
+.exh .hd b{font-size:28px;color:var(--yel)}
+.exh .hd span{font-family:VT323,monospace;font-size:20px;color:#fff}
+.chat{display:grid;gap:10px;padding:18px 16px 20px}
+.who{font-family:VT323,monospace;font-size:20px;color:#7a2cff;margin-bottom:-4px}
+.bub{max-width:84%;padding:10px 16px;border:3px solid var(--ink);border-radius:22px 22px 22px 4px;background:#fff;box-shadow:5px 5px 0 var(--pink);font-weight:700;font-size:19px;line-height:1.3;justify-self:start;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.bub.me{justify-self:end;background:var(--lime);border-radius:22px 22px 4px 22px;box-shadow:-5px 5px 0 var(--sh)}
+.note{justify-self:end;font-family:VT323,monospace;font-size:19px;color:#8a7a66;animation:pop .45s both}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.q{margin:0;padding:12px 16px;border-top:3px dashed var(--ink);font-weight:700;font-size:17px}
+.q i{font-style:normal;color:var(--red);font-family:Bangers,sans-serif;font-size:20px;letter-spacing:.05em;margin-right:6px}
+.mini .chat{padding:12px 14px}.mini .bub{font-size:16px;padding:7px 12px}.mini .hd b{font-size:22px}
+/* intro */
+.setup p{margin:0 0 8px;font-size:18px}
+.cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.cast div{border:3px solid var(--ink);background:#fff;padding:8px 12px}
+.cast b{display:block;font-family:Bangers,sans-serif;font-size:24px;letter-spacing:.04em}
+.cast small{font-size:14px;color:#5a4c3a}
+/* pass */
+.pass{display:grid;justify-items:center;gap:16px;text-align:center;padding:26px 18px}
+.pass .av{width:120px;height:120px;font-size:68px;border-width:5px;box-shadow:6px 6px 0 var(--sh)}
+.pass h2{font-size:clamp(40px,9vw,64px);margin:0}
+.peek{font-family:VT323,monospace;font-size:22px;background:var(--ink);color:var(--lime);padding:4px 12px}
+/* vote */
+.flags{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fl{border:4px solid var(--ink);box-shadow:6px 6px 0 var(--sh);padding:16px 6px 12px;display:grid;justify-items:center;gap:4px;color:var(--ink);transition:transform .08s}
+.fl:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--sh)}
+.fl b{font-family:Bangers,sans-serif;font-weight:400;font-size:clamp(22px,5vw,30px);letter-spacing:.04em;line-height:1}
+.fl small{font-size:15px;font-weight:700}
+.fl svg{width:40px;height:44px}
+.f-g{background:var(--grn)}.f-y{background:var(--yel)}.f-r{background:var(--red);color:#fff}
+</style>
+
+<style>
+/* flip */
+.count{font-size:clamp(120px,30vw,220px);color:var(--yel);-webkit-text-stroke:4px var(--ink);text-shadow:8px 8px 0 var(--ink);animation:bump .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes bump{from{transform:scale(2);opacity:.2}}
+.votes{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.vc{width:120px;height:150px;perspective:700px}
+.vc .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:flip .6s both}
+@keyframes flip{from{transform:rotateY(180deg)}}
+.vc .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--sh);display:grid;place-items:center;align-content:center;gap:4px;padding:8px;text-align:center;color:var(--ink)}
+.vc .face.f-r{color:#fff}
+.vc .face b{font-family:Bangers,sans-serif;font-weight:400;font-size:24px;letter-spacing:.04em;line-height:1}
+.vc .face .av{width:46px;height:46px;font-size:24px}
+.vc .face span{font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.split{display:flex;height:22px;border:3px solid var(--ink);width:min(520px,100%);background:#fff}
+.split i{display:block;height:100%}
+.stampw{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:30}
+.stampw span{font-family:Bangers,sans-serif;font-size:clamp(54px,13vw,110px);letter-spacing:.04em;padding:6px 30px;border:6px solid var(--ink);box-shadow:10px 10px 0 var(--sh);color:var(--ink);animation:slam 1.5s both;white-space:nowrap}
+@keyframes slam{0%{transform:scale(2.8) rotate(-8deg);opacity:0}14%{transform:scale(.94) rotate(-8deg);opacity:1}22%{transform:scale(1) rotate(-8deg)}80%{opacity:1;transform:rotate(-8deg)}100%{opacity:0;transform:translateY(-30px) rotate(-8deg)}}
+body.shake .stage{animation:shk .45s}
+@keyframes shk{25%{transform:translateX(-10px) rotate(-1deg)}50%{transform:translateX(9px) rotate(1deg)}75%{transform:translateX(-5px)}}
+/* hot take */
+.sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.side{border:4px solid var(--ink);box-shadow:6px 6px 0 var(--sh);padding:14px;display:grid;gap:10px;justify-items:center;color:var(--ink);text-align:center}
+.side .names{font-weight:700}
+.side.f-r{color:#fff}
+.clock{font-size:96px;color:var(--yel);-webkit-text-stroke:3px var(--ink);text-shadow:6px 6px 0 var(--ink)}
+.clock.low{color:var(--red)}
+/* reflag grid */
+.grid{width:100%;border-collapse:separate;border-spacing:6px;color:var(--ink)}
+.grid th{font-family:Bangers,sans-serif;font-weight:400;font-size:22px;letter-spacing:.04em;text-align:center}
+.grid th:first-child{text-align:left}
+.grid td.nm{font-weight:700;white-space:nowrap}
+.cell{width:100%;min-height:50px;border:3px solid var(--ink);font-family:Bangers,sans-serif;font-size:20px;letter-spacing:.04em;color:var(--ink);position:relative}
+.cell.f-r{color:#fff}.cell[disabled]{opacity:.45;cursor:default}
+@media(max-width:600px){.grid{border-spacing:3px}.cell{font-size:15px;min-height:44px}.grid td.nm{font-size:14px}.grid th{font-size:18px}}
+.cell em{position:absolute;top:-12px;right:-8px;background:var(--pink);color:#fff;font-style:normal;font-size:13px;padding:1px 6px;border:2px solid var(--ink);transform:rotate(8deg)}
+</style>
+
+<style>
+/* verdict + book */
+.ruling{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:12px;align-items:center;padding:8px 0;border-bottom:2px dashed var(--ink)}
+.ruling:last-child{border:0}
+.ruling b{font-size:17px}
+.ruling .split{width:100%;height:18px}
+.jurors{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.juror{display:grid;gap:8px}
+.juror .top{display:flex;gap:10px;align-items:center}
+.juror h3{font-size:26px;margin:0}
+.ttl{background:var(--ink);color:var(--yel);font-family:Bangers,sans-serif;font-size:20px;letter-spacing:.05em;padding:3px 10px;justify-self:start;transform:rotate(-2deg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--ink);padding:1px 8px;font-size:13px;font-weight:700;background:#fff;color:var(--ink)}
+.cards{display:flex;flex-wrap:wrap;gap:5px}
+.cards i{width:22px;height:30px;border:2px solid var(--ink);display:block}
+.std{display:grid;gap:6px}
+.stdr{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;font-size:14px;font-weight:700}
+.meter{height:12px;border:2px solid var(--ink);background:#fff}.meter i{display:block;height:100%;background:var(--pink)}
+.stdcard{background:var(--yel);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--sh);padding:8px 12px;color:var(--ink)}
+.stdcard b{font-family:Bangers,sans-serif;font-weight:400;font-size:22px;letter-spacing:.04em;display:block}
+.stdcard.new{animation:glow 1s ease-in-out 3;position:relative}
+.stdcard.new::after{content:"NEW";position:absolute;top:-12px;right:-8px;background:var(--pink);color:#fff;font-family:Bangers,sans-serif;font-size:16px;padding:1px 8px;border:2px solid var(--ink);transform:rotate(8deg)}
+@keyframes glow{50%{transform:scale(1.05) rotate(-1deg)}}
+.safe{font-size:14px;text-align:center;margin:0}
+.safe a{color:inherit;font-weight:700}
+.bk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.bkc{border:3px solid var(--ink);padding:8px 10px;color:var(--ink);font-weight:700;font-size:14px;line-height:1.25}
+.bkc small{display:block;font-family:VT323,monospace;font-size:17px;font-weight:400}
+</style>
+
+<style>
+/* motion, how-to, secret case */
+.stage.enter>*{animation:rise .4s cubic-bezier(.2,1.4,.4,1) both}
+.stage.enter>*:nth-child(2){animation-delay:.06s}.stage.enter>*:nth-child(3){animation-delay:.12s}.stage.enter>*:nth-child(4){animation-delay:.18s}
+@keyframes rise{from{transform:translateY(24px) rotate(-1deg);opacity:0}}
+.fl:hover{transform:translateY(-4px) rotate(-2deg)}
+.fan i{animation:bob 3s ease-in-out infinite}.fan i:nth-child(2){animation-delay:-1s}.fan i:nth-child(3){animation-delay:-2s}
+@keyframes bob{50%{margin-top:-10px}}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.how .panel{display:grid;gap:8px;align-content:start;padding:14px}
+.how .num{font-size:44px;line-height:.8;color:var(--red)}
+.how b{font-family:Bangers,sans-serif;font-weight:400;font-size:24px;letter-spacing:.04em;line-height:1}
+.how p{margin:0;font-size:15px}
+.how .art{height:64px;display:flex;align-items:center;justify-content:center;gap:6px}
+.how .art i{width:30px;height:40px;border:3px solid var(--ink);display:block}
+.story{margin:0;font-size:19px;font-weight:700;line-height:1.4;background:#fff;border:3px solid var(--ink);padding:12px 14px;animation:pop .45s both}
+.mini .story{font-size:16px;padding:8px 12px}
+.case.sec .no{background:var(--pink);color:#fff}
+.fld{display:grid;gap:6px;margin-top:12px}
+.fld span{font-weight:700}
+.fld textarea,.fld input{font:inherit;font-size:17px;padding:10px 12px;border:3px solid var(--ink);background:#fff;color:var(--ink);width:100%}
+.fld textarea{min-height:110px;resize:vertical}
+.pv{margin-top:14px;border:3px dashed var(--ink);padding:12px;background:#fff8e6}
+.pv small{font-family:VT323,monospace;font-size:19px;color:#7a2cff;display:block}
+.note2{font-weight:700;margin:6px 0 0}
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;align-items:start}
+.qr svg{width:100%;height:auto;display:block}
+.code{font-size:clamp(56px,12vw,96px);margin:6px 0 8px;letter-spacing:.12em;color:var(--red)}
+.joined{display:flex;flex-wrap:wrap;gap:10px}
+.j{display:flex;align-items:center;gap:8px;border:3px solid var(--ink);background:#fff;color:var(--ink);padding:6px 12px 6px 6px;animation:pop .4s both;font:inherit}
+.j b{font-size:16px}.j span{font-size:13px;font-weight:700;color:#6b5b45}
+.j.ok{background:var(--lime)}.j.ok span{color:var(--ink)}
+@media(max-width:640px){.lobby{grid-template-columns:1fr}.qr{max-width:280px;justify-self:center}}
+.cf{position:fixed;top:-20px;width:12px;height:12px;border:2px solid #111;z-index:25;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+</style>
+<script src="config.js"></script>
+<script src="qr.js"></script>
+<script>
+{
+const F={g:{n:"Green flag",s:"valid",c:"var(--grn)",k:"f-g"},y:{n:"Yellow flag",s:"kinda sus",c:"var(--yel)",k:"f-y"},r:{n:"Red flag",s:"nope",c:"var(--red)",k:"f-r"}};
+const TH={friends:{n:"Friends",s:"Make room for my people"},privacy:{n:"Privacy",s:"My phone, my space"},trust:{n:"Trust",s:"Trust, not tracking"},kind:{n:"Kindness",s:"Care looks like effort"},online:{n:"Online",s:"Online is real life"},respect:{n:"Respect",s:"My no is a full sentence"}};
+const NEED=2;
+const COLS=["#ff3fa4","#c6ff3d","#ff9a3c","#8fd3ff","#b48cff","#3be0c0"];
+const L="ABCDEF";
+const CASES=[
+{id:"fling",n:"The Jayden situation",place:"Spring Fling, school gym, 9:40 p.m.",
+ setup:["Spring Fling. The DJ has played the same four songs on loop.","Mia came with Jayden. They've been talking for three weeks.","Priya, Mia's best friend since fifth grade, is alone at the snack table on her fourth cookie.","Mia slides her phone across to you. \"Ok. Be honest.\""],
+ cast:[["Mia","in the middle of it"],["Jayden","talking to Mia, 3 weeks"],["Priya","best friend since 5th grade"]],
+ ex:[
+ {t:"Matching corsage",th:["kind"],who:"Jayden",ctx:"Jayden, before the dance",m:[["them","got u a corsage that matches my tie"],["them","we're literally a matching set rn 😌"]],q:"Matching outfits: cute, or a little much?"},
+ {t:"\"Just in case\"",th:["privacy","trust"],who:"Jayden",ctx:"Mia shows you this from earlier",m:[["them","whats ur phone password"],["them","just in case lol"],["me","in case of WHAT 😭"]],q:"Is \"just in case\" ever a good enough reason?"},
+ {t:"5 texts in 4 minutes",th:["trust","respect"],who:"Jayden",ctx:"Mia was in the bathroom for 4 minutes",m:[["them","where r u"],["them","who r u with"],["them","??"],["them","mia"],["them","ok cool ignore me then"]],note:"5 unread",q:"How many unanswered texts is too many?"},
+ {t:"The bailed photo booth",th:["friends"],who:"Priya",ctx:"Priya, at the snack table",m:[["them","we planned the photo booth for WEEKS"],["them","she bailed bc jayden \"gets weird\" when she's with me"],["them","anyway these cookies are mid 🙃"]],q:"Is it on Mia to fix this, or on Jayden?"}],
+ twist:{from:"Mia's mom → Jayden",m:[["them","thank u for keeping an eye on her tonight jayden!!"],["them","her phone is on 4% and her ride bailed. make sure she texts me before 11 ok? ❤️"]]}},
+{id:"sleepover",n:"Who made the burner?",place:"Zoe's living room, 1:12 a.m.",
+ setup:["Zoe's sleepover. Pizza crusts everywhere. Someone is mid face mask.","An anonymous account, @spill.the.zoe, started posting this week.","Ari, the newest in the group, has gone very quiet in the corner.","Every phone in the room keeps buzzing."],
+ cast:[["Zoe","host, main character energy"],["Leo","Zoe's friend since 3rd grade"],["Ari","new to the group"]],
+ ex:[
+ {t:"The crush screenshot",th:["online","respect"],who:"Leo",ctx:"The group chat, 11:58 p.m.",m:[["them","ari just told me her crush 👀"],["them","[screenshot]"],["them","LMAOOO it's DEV 💀💀"]],note:"Ari left the chat",q:"Funny to the chat vs funny to Ari. Same thing?"},
+ {t:"Close Friends cut",th:["friends"],who:"Zoe",ctx:"Zoe, to you, by the fridge",m:[["them","i didn't add ari to close friends"],["them","it's not personal she's just new lol"]],q:"Is a Close Friends list allowed to be exclusive?"},
+ {t:"Location: always on",th:["privacy","trust"],who:"Leo",ctx:"Leo, mid-pizza",m:[["them","my location is on for literally everyone"],["them","my mom only lets me go out if she can see me on find my"]],q:"Safety thing, or way too much?"},
+ {t:"The anon account",th:["online","friends"],who:"@spill.the.zoe",ctx:"New post from the anon account",m:[["them","who at this sleepover is lowkey fake? 👀"],["them","dms open. no names, just vibes"]],note:"47 likes · 12 replies",q:"Would you DM it? Be honest."}],
+ twist:{from:"Ari's older sister → you",m:[["them","ari made the spill account herself"],["them","she wanted to know what ppl say when she's not there. now it's out of control and she doesn't know how to stop"]]}},
+{id:"park",n:"Two months in",place:"Lantern Park, after school",teen:1,
+ setup:["Lantern Park. Golden hour. Someone is feeding the ducks very illegal bread.","Noor and Eli have been dating for two months. Everyone says they're cute.","Tess, Noor's best friend, keeps glancing over like she wants to say something.","Noor sits down next to you. \"Can I show you some stuff?\""],
+ cast:[["Noor","dating Eli, 2 months"],["Eli","Noor's boyfriend"],["Tess","Noor's best friend"]],
+ ex:[
+ {t:"The playlist",th:["kind"],who:"Eli",ctx:"Eli, last night",m:[["them","made u something"],["them","🎧 \"2 months w u\" · 23 songs"],["them","song 7 is the one from the bus. u know the one"]],q:"Peak romance, or the bare minimum?"},
+ {t:"\"Ok no stress\"",th:["respect"],who:"Noor",ctx:"Noor tells you about Monday",m:[["them","i said i didn't want to hold hands in the hallway"],["them","he just said \"ok no stress\" and walked next to me"]],q:"Rate Eli's \"ok no stress\" out of 10."},
+ {t:"\"Just asking\"",th:["trust","privacy"],who:"Eli",ctx:"Eli, Saturday night",m:[["them","u looked really happy in tess's story"],["them","who's the guy next to u"],["them","just asking"],["them","why r u being weird"]],q:"Is \"just asking\" ever just asking?"},
+ {t:"\"I know where I stand\"",th:["friends","respect"],who:"Eli",ctx:"Eli, this morning",m:[["them","so ur going to tess's saturday instead of hanging w me"],["them","cool. guess i know where i stand"]],q:"Guilt trip, or fair feelings?"}],
+ twist:{from:"Eli → his older brother",m:[["them","i think i've been acting super jealous w noor"],["them","i hate it. idk how to stop. can we talk tonight?"]]}}];
+
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const S={screen:"title",net:false,host:false,np:[],room:"",seq:0,nv:{},nd:{},names:load("fon.names",["","","",""]),teen:load("fon.teen",false),book:load("fon.book",{}),done:load("fon.done",{}),how:load("fon.how",false),subs:[],sec:null,mode:"vote",ci:0,ei:0,vi:0,votes:[],first:[],changed:{},cd:0,shown:false,muted:false};
+const app=document.getElementById("app");
+const P=()=>S.net?S.np:S.names.map((n,i)=>({name:(n||"").trim()||"Juror "+(i+1),col:COLS[i%COLS.length]}));
+const C=()=>S.ci<0?S.sec:CASES[S.ci],X=()=>C().ex[S.ei],NX=()=>C().ex.length;
+const av=(p,cls)=>`<span class="av ${cls||""}" style="background:${p.col}">${esc(p.name[0].toUpperCase())}</span>`;
+const flagI=()=>`<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M5 24V3" stroke="#111" stroke-width="2.6" stroke-linecap="round"/><path d="M5 3h15l-4 5.5L20 14H5z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+
+/* sound */
+let AC=null;
+function snd(k){if(S.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){return}
+ const t=AC.currentTime,tone=(f,d,w,v,a,f2)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=w;o.frequency.setValueAtTime(f,t+a);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+d);g.gain.setValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.001,t+a+d);o.connect(g).connect(AC.destination);o.start(t+a);o.stop(t+a+d+.05)};
+ if(k==="tick")tone(880,.07,"square",.06,0);
+ if(k==="gavel"){tone(120,.25,"sine",.5,0,50);tone(240,.08,"square",.08,0)}
+ if(k==="pop")tone(520,.12,"triangle",.15,0,900);
+ if(k==="yay")[523,659,784,1047].forEach((f,i)=>tone(f,.28,"triangle",.12,i*.08));
+ if(k==="obj"){tone(330,.12,"sawtooth",.08,0);tone(247,.4,"sawtooth",.09,.12,180)}
+ if(k==="sting"){[392,370,349].forEach((f,i)=>tone(f,.15,"square",.06,i*.15));tone(330,.6,"square",.07,.45,280)}
+ if(k==="buzz")tone(140,.45,"square",.08,0);
+ if(k==="click")tone(1400,.03,"square",.025,0);
+ if(k==="blip")tone(1100,.07,"sine",.09,0,1500);
+ if(k==="whoosh")tone(200,.25,"triangle",.05,0,900);
+ if(k==="drum"){tone(110,.3,"sine",.35,0,55);tone(2000,.03,"square",.02,0)}
+ if(k==="flip")tone(600,.09,"triangle",.07,0,1200);
+ if(k==="star"){[784,988,1175,1568].forEach((f,i)=>tone(f,.22,"sine",.1,i*.07))}}
+function burst(n){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const cs=["#3bbf5a","#ffd400","#d7262e","#ff3fa4","#c6ff3d","#8fd3ff"];for(let i=0;i<(n||50);i++){const d=document.createElement("div");d.className="cf";d.style.cssText=`left:${Math.random()*100}vw;background:${cs[i%6]};animation-duration:${1.6+Math.random()*1.4}s;animation-delay:${Math.random()*.4}s;--dx:${Math.round((Math.random()-.5)*220)}px;--r:${Math.round(Math.random()*720)}deg;${i%3?"":"border-radius:50%;"}`;document.body.appendChild(d);setTimeout(()=>d.remove(),3600)}}
+function stamp(txt,bg,fg){const d=document.createElement("div");d.className="stampw";d.setAttribute("aria-hidden","true");d.innerHTML=`<span style="background:${bg};color:${fg||"#111"}">${txt}</span>`;document.body.appendChild(d);setTimeout(()=>d.remove(),1500)}
+function shake(){document.body.classList.remove("shake");void document.body.offsetWidth;document.body.classList.add("shake")}
+
+function mast(){
+ const inCase=!["title","players","cases","book","howto","secintro","secwrite","lobby","netsecret"].includes(S.screen)&&!(S.screen==="pass"&&S.mode==="secret");
+ return `<header class="mast"><span class="logo bang">Flag or not?</span>${inCase?`<span class="tag bang">${esc(C().n)} · ${["verdict","secverdict"].includes(S.screen)?"verdict":S.screen==="pass"&&S.mode==="secret"?"secret turns":S.ei<NX()?"exhibit "+L[S.ei]:"twist"}</span>`:""}${S.net&&S.host?`<span class="tag bang" style="background:#fff;color:var(--red)">Room ${S.room}</span>`:""}<button class="mute" data-a="mute" aria-pressed="${S.muted}">${S.muted?"sound off":"sound on"}</button></header>`;
+}
+function exhibit(x,i,mini){
+ return `<div class="panel exh ${mini?"mini":""}"><div class="hd"><b class="bang">Exhibit ${L[i]}: ${esc(x.t)}</b><span>${esc(x.ctx)}</span></div><div class="chat">${x.story?`<p class="story">${esc(x.story)}</p>`:""}${x.m.length?`<div class="who">${esc(x.who)}</div>`:""}${x.m.map((b,j)=>`<div class="bub ${b[0]==="me"?"me":""}" style="animation-delay:${mini?0:.25+j*.45}s">${esc(b[1])}</div>`).join("")}${x.note?`<div class="note" style="animation-delay:${mini?0:.25+x.m.length*.45}s">${esc(x.note)}</div>`:""}</div>${mini?"":`<p class="q"><i>Hot take</i>${esc(x.q)}</p>`}</div>`;
+}
+/* ---------- screens ---------- */
+function title(){
+ return `<div class="hero"><div class="fan" aria-hidden="true"><i class="bang">valid</i><i class="bang">sus</i><i class="bang">nope</i></div>
+ <h1 class="bang">Flag or not?</h1><p class="sub">The group chat court is now in session. Read the evidence, flag it in secret, then fight about it (nicely).</p>
+ <div class="rules bang"><span>Read it</span><span>Flag it</span><span>Flip it</span><span>Talk it</span><span>Keep it</span></div>
+ <div class="row" style="justify-content:center;margin-top:10px">${NET?`<button class="btn red" data-a="net-host">Play with phones</button>`:""}<button class="btn${NET?" alt":""}" data-a="go-players">${NET?"Pass one screen":"Start game night"}</button><button class="btn alt" data-a="go-book">Flag Book</button></div>
+ <p class="mut" style="margin:6px 0 0;font-size:14px">3 to 6 players · one screen · about 10 minutes a case</p></div>`;
+}
+function players(){
+ const ps=P();
+ return `<div class="panel"><span class="cap bang">Who's on the jury?</span><p class="lead" style="margin-top:12px">Nicknames only. You'll pass this screen around to vote in secret.</p>
+ <div class="plist" style="margin-top:14px">${S.names.map((n,i)=>`<div class="prow">${av(ps[i])}<input id="nm${i}" data-i="${i}" maxlength="14" value="${esc(n)}" placeholder="Juror ${i+1}" aria-label="Player ${i+1} nickname">${S.names.length>3?`<button class="x" data-a="rm" data-i="${i}" aria-label="Remove player ${i+1}">×</button>`:""}</div>`).join("")}</div>
+ ${S.names.length<6?`<button class="btn alt sm" style="margin-top:14px" data-a="add">+ Add juror</button>`:""}
+ <label class="tog"><input type="checkbox" id="teen" ${S.teen?"checked":""}> We're all 13+ (unlocks the dating case)</label></div>
+ <div class="row"><button class="btn alt sm" data-a="go-title">Back</button><button class="btn" data-a="to-cases">Pick a case</button></div>`;
+}
+function cases(){
+ return `<span class="cap bang" style="justify-self:start">Pick a case file</span><div class="cases">${CASES.map((c,i)=>{const lock=c.teen&&!S.teen;return `<button class="panel case ${lock?"lock":""}" data-a="${lock?"locked":"open"}" data-i="${i}"><span class="no bang">${i+1}</span><span><h3 class="bang">${esc(c.n)}</h3><p>${esc(c.place)}</p><span class="st">${lock?"13+ only · tick the box on the jury screen":S.done[c.id]?"case closed ✓ · play again":"4 exhibits + a plot twist"}</span></span></button>`}).join("")}
+ <button class="panel case sec" data-a="secret"><span class="no bang">?</span><span><h3 class="bang">Secret case</h3><p>Everyone secretly writes a real situation they've seen or wondered about, or skips. Nobody knows who wrote what.</p><span class="st">names get swapped · nothing is saved</span></span></button></div>
+ <div class="row"><button class="btn alt sm" data-a="go-players">Back to jury</button><button class="btn alt sm" data-a="go-howto">How to play</button></div>`;
+}
+function intro(){
+ const c=C();
+ return `<div class="panel setup"><span class="cap bang">Case ${S.ci+1}: ${esc(c.n)}</span><p class="mut" style="margin:12px 0 10px;font-weight:700">${esc(c.place)}</p>${c.setup.map(s=>`<p>${esc(s)}</p>`).join("")}
+ <div class="cast">${(c.cast||[]).map(p=>`<div><b>${esc(p[0])}</b><small>${esc(p[1])}</small></div>`).join("")}</div></div>
+ <div class="row"><button class="btn" data-a="to-exhibit">See exhibit A</button></div>`;
+}
+const NAMES=["Alex","Sam","Jordan","Riley","Casey","Taylor","Morgan","Jamie"];
+const COMMON=new Set("I I'm Im I've I'd I'll The He She My Her His Him They Them We It This That These Those When If So And But Or Why What Who How Is Are Was Were Do Does Did A An Every Someone Somebody Our Your You Their After Before Then Today Yesterday Tonight Last Next One Me Just Also Like Ok Okay OK Lol LOL Omg OMG Idk IDK Tbh TBH Ngl Not No Yes Yeah Even Now Sometimes Always Never Because Since At In On To For Of With From Instagram Snapchat TikTok Insta Snap FaceTime iMessage Discord YouTube Find Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December Mom Dad".split(" "));
+function scrub(t){
+ const map={},pool=NAMES.filter(n=>!P().some(p=>p.name.toLowerCase()===n.toLowerCase()));let k=0;
+ const code=w=>{const key=w.toLowerCase();if(!map[key])map[key]=pool[k++%pool.length];return map[key]};
+ t=String(t).replace(/@[\w.]+/g,"@someone");
+ P().forEach(p=>{if(p.name.length>1){const re=new RegExp("\\b"+p.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","gi");t=t.replace(re,m=>code(m))}});
+ return t.replace(/\b[A-Z][a-z]+(?:'s)?\b/g,w=>{const b=w.replace(/'s$/,"");if(COMMON.has(b)||NAMES.includes(b))return w;return code(b)+(w.endsWith("'s")?"'s":"")});
+}
+function howto(){
+ const card=(n,t,p,art)=>`<div class="panel"><span class="num bang">${n}</span><div class="art">${art}</div><b>${t}</b><p>${p}</p></div>`;
+ return `<span class="cap bang" style="justify-self:start">How to play in 20 seconds</span><div class="how">
+ ${card(1,"Read the evidence","Screenshots from a story drop in. Read them out loud for drama.",`<span class="bub" style="font-size:14px;padding:6px 10px;animation:none">just in case lol</span>`)}
+ ${card(2,"Flag it in secret","Pass the screen. Green = valid, yellow = kinda sus, red = nope.",`<i style="background:var(--grn)"></i><i style="background:var(--yel)"></i><i style="background:var(--red)"></i>`)}
+ ${card(3,"Flip and fight (nicely)","Votes flip at once. Split jury? 20-second hot takes. Pass is allowed.",`<span class="bang" style="background:var(--yel);border:3px solid #111;padding:2px 8px;font-size:20px;transform:rotate(-6deg)">Objection!</span>`)}
+ ${card(4,"Collect your Standards","Every flag is a card. Two on the same theme unlocks a Standard, like \"My phone, my space.\"",`<span class="stdcard" style="padding:4px 10px;font-family:Bangers;font-size:18px">My phone, my space</span>`)}</div>
+ <div class="row"><button class="btn" data-a="how-done">Got it, show me the cases</button></div>`;
+}
+function secintro(){
+ return `<div class="panel setup"><span class="cap bang" style="background:var(--pink);color:#fff">Secret case</span>
+ <p style="margin-top:14px">Got a situation you've seen, heard about, or can't stop thinking about? Put it in front of the jury without anyone knowing it was you.</p>
+ <p>Everyone takes a private turn. Write one, or tap skip. Both look exactly the same to everyone else.</p>
+ <p>Names get swapped for code names, and nothing is saved after the case.</p>
+ <p class="mut" style="font-size:15px">Keep it about situations, not about roasting someone in this room.</p></div>
+ <div class="row"><button class="btn" data-a="sec-start">Start secret turns</button><button class="btn alt sm" data-a="go-cases">Back</button></div>`;
+}
+function secPreview(){
+ const tx=(document.getElementById("sx")||{}).value||"",q=(document.getElementById("sq")||{}).value||"";
+ if(!tx.trim()&&!q.trim())return `<small>preview</small><span class="mut">Start typing and you'll see exactly what the jury sees.</span>`;
+ return `<small>what the jury sees</small>${tx.trim()?`<p class="story" style="animation:none;font-size:16px">${esc(scrub(tx.trim()))}</p>`:""}${q.trim()?`<div class="bub" style="animation:none;margin-top:8px;font-size:16px">${esc(scrub(q.trim()))}</div>`:""}`;
+}
+function secwrite(){
+ const p=S.net&&!S.host?{name:ME.name}:P()[S.vi];
+ return `<div class="panel"><span class="cap bang" style="background:var(--pink);color:#fff">${esc(p.name)}'s secret turn</span>
+ <p style="margin:12px 0 0">Write it like you're telling a friend. Use "my friend" or "someone" if you like.</p>
+ <label class="fld"><span>What's going on?</span><textarea id="sx" maxlength="220" placeholder="my friend's bf texts her all day and gets mad when she talks to other guys"></textarea></label>
+ <label class="fld"><span>Something that was said (optional)</span><input id="sq" maxlength="90" placeholder="who were u talking to??"></label>
+ <div class="pv" id="pv">${secPreview()}</div>
+ <p class="mut" style="font-size:14px;margin:8px 0 0">Capitalised names, @handles and anyone playing tonight get swapped. Typed a name in lowercase? Check the preview.</p></div>
+ <div class="row"><button class="btn" data-a="sec-submit">Send it to the jury</button><button class="btn alt" data-a="sec-skip">Skip my turn</button></div>`;
+}
+const NOTE={g:"The jury reads this as healthy. If something still feels off, trust that feeling too.",y:"The jury says it's worth a real conversation. Saying how something makes you feel is always allowed.",r:"The jury says this isn't okay. If it's happening to you or a friend, you deserve to talk to someone you trust about it.",split:"The jury couldn't agree, and that's fine. Mixed feelings usually mean it's worth talking about."};
+function secverdict(){
+ return `<span class="cap bang" style="justify-self:start;background:var(--pink);color:#fff">Notes from the jury</span>
+ ${C().ex.map((x,i)=>{const v=S.votes.map(a=>a[i]),l=lead(v);return `<div class="panel"><b class="bang" style="font-size:24px">${esc(x.t)}</b>${x.story?`<p style="margin:6px 0">${esc(x.story)}</p>`:""}${x.m.length?`<p style="margin:6px 0;font-weight:700">"${esc(x.m[0][1])}"</p>`:""}${bar(v)}<p class="note2">${NOTE[l]}</p></div>`}).join("")}
+ <div class="row"><button class="btn" data-a="sec-done">Back to cases</button></div>
+ <p class="safe mut">Secret cases are never saved. If you or someone you know is being hurt or controlled, talk to a trusted adult, or visit <a href="https://www.loveisrespect.org" target="_blank" rel="noopener">loveisrespect.org</a>.</p>`;
+}
+function exScreen(){return `${exhibit(X(),S.ei)}<div class="row"><button class="btn" data-a="to-vote">Everyone vote</button><span class="mut" style="font-weight:700">Exhibit ${S.ei+1} of ${NX()}</span></div>`}
+function pass(){const p=P()[S.vi];return `<div class="panel pass">${av(p)}<span class="peek">${S.vi+1} of ${P().length} · everyone else, eyes off the screen</span><h2 class="bang">Pass it to ${esc(p.name)}</h2><button class="btn" data-a="ready">I'm ${esc(p.name)}. ${S.mode==="secret"?"My secret turn.":"Show me."}</button></div>`}
+function vote(){const p=P()[S.vi];return `${exhibit(X(),S.ei,1)}<h2 class="bang" style="font-size:40px;margin:0">${esc(p.name)}, your call?</h2><div class="flags">${["g","y","r"].map(f=>`<button class="fl ${F[f].k}" data-a="vote" data-f="${f}">${flagI()}<b>${F[f].n}</b><small>${F[f].s}</small></button>`).join("")}</div><p class="mut" style="margin:0;font-weight:700">Secret vote. It flips when everyone's in.</p>`}
+const tally=v=>{const t={g:0,y:0,r:0};v.forEach(f=>t[f]++);return t};
+const lead=v=>{const t=tally(v),m=Math.max(t.g,t.y,t.r),w=["g","y","r"].filter(f=>t[f]===m);return w.length>1?"split":w[0]};
+const bar=v=>{const t=tally(v),n=v.length;return `<div class="split" aria-label="${t.g} green, ${t.y} yellow, ${t.r} red">${["g","y","r"].map(f=>`<i style="width:${t[f]/n*100}%;background:${F[f].c}"></i>`).join("")}</div>`};
+function flip(){
+ if(!S.shown)return `<div class="center" style="display:grid;gap:10px;padding:30px 0"><p class="lead" style="font-weight:700">All ${P().length} votes are in. Phones up in…</p><div class="count bang" id="cd">${S.cd||"Flag!"}</div></div>`;
+ const v=S.votes.map(a=>a[S.ei]),t=tally(v),uni=Object.values(t).includes(v.length);
+ return `<div class="votes">${P().map((p,i)=>`<div class="vc"><div class="in" style="animation-delay:${i*.18}s"><div class="face ${F[v[i]].k}">${av(p)}<span>${esc(p.name)}</span><b>${F[v[i]].n}</b></div></div></div>`).join("")}</div>
+ <div class="center" style="display:grid;gap:12px">${bar(v)}<h2 class="bang" style="font-size:40px;margin:0">${uni?"Unanimous. Vibe check passed.":`Split jury: ${t.g} green, ${t.y} yellow, ${t.r} red`}</h2>${uni?"":`<p class="lead" style="font-weight:700">${esc(X().q)}</p>`}
+ <div class="row" style="justify-content:center">${uni?"":`<button class="btn red" data-a="hot">Hot take: 20 seconds a side</button>`}<button class="btn ${uni?"":"alt"}" data-a="next">${S.ei<NX()-1?"Next exhibit":C().secret?"See the jury's notes":"Plot twist incoming"}</button></div></div>`;
+}
+function hot(){
+ const v=S.votes.map(a=>a[S.ei]),sides=["g","y","r"].filter(f=>v.includes(f));
+ return `<div class="center" style="display:grid;gap:6px"><span class="cap bang">Order in the court</span><p class="lead" style="font-weight:700;margin-top:8px">${esc(X().q)}</p><p class="mut" style="margin:0">One volunteer per side. 20 seconds. "Pass" is a totally fine answer.</p><div class="clock bang" id="clk">20</div></div>
+ <div class="sides">${sides.map(f=>`<div class="side ${F[f].k}"><b class="bang" style="font-size:28px">${F[f].n} side</b><span class="names">${P().filter((p,i)=>v[i]===f).map(p=>esc(p.name)).join(", ")}</span><button class="btn alt sm" data-a="timer" data-f="${f}">Start 20 seconds</button></div>`).join("")}</div>
+ <div class="row" style="justify-content:center"><button class="btn" data-a="next">${S.ei<NX()-1?"Next exhibit":C().secret?"See the jury's notes":"Plot twist incoming"}</button></div>`;
+}
+function twist(){
+ const w=C().twist;
+ return `<div class="panel exh" style="border-color:var(--ink)"><div class="hd" style="background:var(--pink)"><b class="bang" style="color:#fff">Plot twist</b><span>${esc(w.from)}</span></div><div class="chat">${w.m.map((b,j)=>`<div class="bub" style="animation-delay:${.6+j*.5}s">${esc(b[1])}</div>`).join("")}</div></div>
+ <p class="lead" style="font-weight:700">Does this change anything? Everyone gets one re-flag.</p><div class="row"><button class="btn" data-a="to-reflag">Re-flag time</button></div>`;
+}
+function reflag(){
+ const ex=C().ex;
+ return `<div class="panel"><span class="cap bang">One re-flag each</span><p style="margin:12px 0 6px">Tap one of your own flags to change it. Change your mind and you earn a U-Turn stamp. Keeping it is fine too.</p>
+ <div class="scroll"><table class="grid"><thead><tr><th>Juror</th>${ex.map((x,i)=>`<th title="${esc(x.t)}">${L[i]}</th>`).join("")}</tr></thead><tbody>${P().map((p,pi)=>`<tr><td class="nm">${esc(p.name)}</td>${ex.map((x,ei)=>{const f=S.votes[pi][ei],ch=S.changed[pi],lock=ch!=null&&ch!==ei;return `<td><button class="cell ${F[f].k}" data-a="cyc" data-p="${pi}" data-e="${ei}" ${lock?"disabled":""} aria-label="${esc(p.name)}, exhibit ${L[ei]}: ${F[f].n}">${f==="g"?"Green":f==="y"?"Yellow":"Red"}${ch===ei&&f!==S.first[pi][ei]?"<em>U-turn</em>":""}</button></td>`}).join("")}</tr>`).join("")}</tbody></table></div>
+ <p class="mut" style="font-size:14px;margin:6px 0 0">${ex.map((x,i)=>`${L[i]}: ${esc(x.t)}`).join(" · ")}</p></div>
+ <div class="row"><button class="btn" data-a="close">Close the case</button></div>`;
+}
+function stdUn(name){const b=S.book[name]||{cards:[]},cnt={};b.cards.forEach(c=>c.th.forEach(t=>cnt[t]=(cnt[t]||0)+1));return Object.keys(TH).filter(t=>(cnt[t]||0)>=NEED)}
+function stdMeters(name,fresh){fresh=fresh||[];
+ const b=S.book[name]||{cards:[]},cnt={};b.cards.forEach(c=>c.th.forEach(t=>cnt[t]=(cnt[t]||0)+1));
+ const un=Object.keys(TH).filter(t=>(cnt[t]||0)>=NEED),rest=Object.keys(TH).filter(t=>(cnt[t]||0)<NEED).sort((a,b)=>(cnt[b]||0)-(cnt[a]||0)).slice(0,3);
+ return `${un.map(t=>`<div class="stdcard ${fresh.includes(t)?"new":""}"><b>${esc(TH[t].s)}</b><span style="font-size:13px;font-weight:700">Standard unlocked · ${TH[t].n}</span></div>`).join("")}<div class="std">${rest.map(t=>`<div class="stdr"><span>${TH[t].n} ${cnt[t]||0}/${NEED}</span><span class="meter"><i style="width:${Math.min(1,(cnt[t]||0)/NEED)*100}%"></i></span></div>`).join("")}</div>`;
+}
+function verdict(){
+ const R=S.result;
+ return `<span class="cap bang" style="justify-self:start">The court's ruling</span><div class="panel">${C().ex.map((x,i)=>{const v=S.votes.map(a=>a[i]),l=lead(v);return `<div class="ruling"><b>${L[i]}. ${esc(x.t)} <span class="chip" style="background:${l==="split"?"#fff":F[l].c};${l==="r"?"color:#fff":""}">${l==="split"?"Split":F[l].n}</span></b>${bar(v)}</div>`}).join("")}</div>
+ <span class="cap bang" style="justify-self:start">The jury</span><div class="jurors">${P().map((p,i)=>`<div class="panel juror"><div class="top">${av(p)}<h3 class="bang">${esc(p.name)}</h3></div><span class="ttl">${esc(R.titles[i])}</span>
+ <div class="cards" aria-label="Flags collected this case">${S.votes[i].map(f=>`<i style="background:${F[f].c}"></i>`).join("")}</div>
+ <div class="chips">${R.vibe[i]?`<span class="chip">Vibe Check ×${R.vibe[i]}</span>`:""}${R.lone[i]?`<span class="chip">Hot Take ×${R.lone[i]}</span>`:""}${R.uturn[i]?`<span class="chip" style="background:var(--pink);color:#fff">U-Turn</span>`:""}</div>
+ ${stdMeters(p.name,R.fresh[i])}</div>`).join("")}</div>
+ <div class="row">${S.ci+1<CASES.length?`<button class="btn" data-a="nextcase">Next case</button>`:""}<button class="btn alt" data-a="go-cases">All cases</button><button class="btn alt" data-a="go-book">Flag Book</button></div>
+ <p class="safe mut">No right answers here. If something in a case feels close to home, talk to someone you trust, or visit <a href="https://www.loveisrespect.org" target="_blank" rel="noopener">loveisrespect.org</a>.</p>`;
+}
+function book(){
+ const names=Object.keys(S.book);
+ return `<span class="cap bang" style="justify-self:start">Flag Book</span>${names.length?names.map(n=>{const b=S.book[n];return `<div class="panel juror"><h3 class="bang">${esc(n)}</h3><p class="mut" style="margin:0;font-weight:700">${b.cards.length} flag cards collected</p>${stdMeters(n)}<div class="bk">${b.cards.map(c=>`<div class="bkc ${F[c.f].k}"><small>${esc(c.cn)}</small>${esc(c.t)}</div>`).join("")}</div></div>`}).join(""):`<div class="panel"><p class="lead">No flags yet. Close your first case and every juror's flags land here, building toward their Standards.</p></div>`}
+ <div class="row"><button class="btn" data-a="go-title">Home</button>${names.length?`<button class="btn alt sm" data-a="wipe">Clear the book</button>`:""}</div>`;
+}
+const SCR={title,players,cases,intro,exhibit:exScreen,pass,vote,flip,hot,twist,reflag,verdict,book,howto,secintro,secwrite,secverdict,lobby:()=>lobby(),netvote:()=>netvote(),netsecret:()=>netsecret()};
+let anim=false;
+function render(){app.innerHTML=mast()+`<main class="stage ${anim?"enter":""}">${SCR[S.screen]()}</main>`;anim=false}
+
+/* ---------- logic ---------- */
+let tm=null;const tos=[];const stop=()=>{if(tm){clearInterval(tm);tm=null}tos.splice(0).forEach(clearTimeout)};
+const later=(f,ms)=>tos.push(setTimeout(f,ms));
+function go(s){stop();S.screen=s;anim=true;render();window.scrollTo(0,0);syncPhones(s);
+ if(s==="exhibit"){const x=X();let k=0;if(x.story)later(()=>snd("blip"),250);x.m.forEach((b,j)=>later(()=>snd("blip"),250+j*450));if(x.note)later(()=>snd("pop"),250+x.m.length*450)}
+ if(s==="twist")C().twist.m.forEach((b,j)=>later(()=>snd("blip"),600+j*500));
+ if(["pass","howto","cases","intro","secintro"].includes(s))snd("whoosh")}
+function startCase(i){S.ci=i;S.ei=0;S.vi=0;S.votes=P().map(()=>[]);S.changed={};go("intro")}
+function countdown(){
+ S.cd=3;S.shown=false;go("flip");snd("drum");
+ tm=setInterval(()=>{S.cd--;const el=document.getElementById("cd");
+  if(S.cd>0){if(el){el.textContent=S.cd;el.classList.remove("count");void el.offsetWidth;el.classList.add("count")}snd("drum")}
+  else if(S.cd===0){if(el){el.textContent="Flag!";el.classList.remove("count");void el.offsetWidth;el.classList.add("count")}snd("gavel")}
+  else{stop();S.shown=true;render();P().forEach((p,i)=>later(()=>snd("flip"),i*180));const v=S.votes.map(a=>a[S.ei]),t=tally(v);
+   later(()=>{if(Object.values(t).includes(v.length)){stamp("Vibe check!","var(--lime)");snd("yay");burst(40)}else{stamp("Objection!","var(--yel)");shake();snd("obj")}},P().length*180+300)}},850);
+}
+function closeCase(){
+ const ps=P(),c=C(),n=ps.length;
+ const vibe=ps.map(()=>0),lone=ps.map(()=>0),maj=ps.map(()=>0);
+ c.ex.forEach((x,ei)=>{const v=S.first.map(a=>a[ei]),t=tally(v);if(Object.values(t).includes(n))ps.forEach((p,i)=>vibe[i]++);else{const mx=Math.max(t.g,t.y,t.r),mn=Math.min(...["g","y","r"].filter(f=>t[f]).map(f=>t[f]));ps.forEach((p,i)=>{if(t[v[i]]===mn&&mn<mx)lone[i]++;if(t[v[i]]===mx)maj[i]++})}});
+ const uturn=ps.map((p,i)=>S.changed[i]!=null&&S.votes[i][S.changed[i]]!==S.first[i][S.changed[i]]?1:0);
+ const cnt=f=>S.votes.map(a=>a.filter(x=>x===f).length);
+ const R=[["The Careful One",cnt("r")],["Most Chill Take",cnt("g")],["U-Turn Champ",uturn],["The Wildcard",lone],["Vibe Keeper",maj],["Fence Sitter",cnt("y")]];
+ const titles=ps.map(()=>null);
+ R.forEach(([t,sc])=>{let best=-1,bi=-1;sc.forEach((s,i)=>{if(titles[i]==null&&s>0&&s>best){best=s;bi=i}});if(bi>=0)titles[bi]=t});
+ titles.forEach((t,i)=>{if(!t)titles[i]="Juror of the Night"});
+ S.result={vibe,lone,uturn,titles};
+ const before=ps.map(p=>stdUn(p.name));
+ ps.forEach((p,i)=>{const b=S.book[p.name]||(S.book[p.name]={cards:[]});b.cards=b.cards.filter(k=>k.cid!==c.id);c.ex.forEach((x,ei)=>b.cards.push({cid:c.id,cn:c.n,ei,t:x.t,th:x.th,f:S.votes[i][ei]}))});
+ S.result.fresh=ps.map((p,i)=>stdUn(p.name).filter(t=>!before[i].includes(t)));
+ S.done[c.id]=1;store("fon.book",S.book);store("fon.done",S.done);
+ go("verdict");later(()=>{stamp("Case closed","var(--red)","#fff");snd("gavel");burst(60)},200);
+ if(S.result.fresh.some(f=>f.length))later(()=>{stamp("New Standard!","var(--yel)");snd("star")},1900);
+}
+
+function startSecret(list){
+  if(!list.length){go("cases");later(()=>stamp("No secrets tonight","var(--yel)"),300);return}
+  const subs=list.slice().sort(()=>Math.random()-.5);
+  S.sec={id:"secret",secret:1,n:"Secret case",place:"Sent in by someone in this room. Or not.",setup:["Nobody knows who wrote these. That's the point.","Same rules: flag it in secret, flip, talk it out.","Be kind. Whoever wrote it might be sitting right next to you."],
+   ex:subs.map((u,i)=>({t:"Anonymous #"+(i+1),th:[],who:"Someone out there",ctx:"Sent in anonymously",story:u.story,m:u.q?[["them",u.q]]:[],q:"Is this okay? What would you tell them?"}))};
+  S.ci=-1;S.ei=0;S.vi=0;S.votes=P().map(()=>[]);S.changed={};go("intro");
+}
+
+/* ---------- phones: network layer (Firebase Realtime Database REST, or a same-browser mock for testing) ---------- */
+const NET=(()=>{
+ const cfg=window.FON_CONFIG||{},mock=/[?&]mock=1/.test(location.search),base=String(cfg.db||"").trim().replace(/\/+$/,"");
+ const getP=(o,p)=>p.split("/").filter(Boolean).reduce((a,k)=>a==null?a:a[k],o);
+ const setP=(o,p,v)=>{const ks=p.split("/").filter(Boolean);let a=o;ks.slice(0,-1).forEach(k=>{if(typeof a[k]!=="object"||a[k]===null)a[k]={};a=a[k]});if(v===null)delete a[ks.at(-1)];else a[ks.at(-1)]=v};
+ const rid=()=>"k"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ if(mock){
+  const KEY="fon.mock",subs=[];let bc=null;try{bc=new BroadcastChannel("fon-mock")}catch(e){}
+  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
+  const rel=(a,b)=>a===b||a.startsWith(b+"/")||b.startsWith(a+"/");
+  const fire=p=>{const d=read();subs.slice().forEach(s=>{if(rel(s.p,p))s.cb(getP(d,s.p)??null)})};
+  if(bc)bc.onmessage=e=>fire(e.data);
+  const api={mock:true,
+   set:(p,v)=>{const d=read();setP(d,p,v);localStorage.setItem(KEY,JSON.stringify(d));bc&&bc.postMessage(p);fire(p);return Promise.resolve()},
+   push:(p,v)=>api.set(p+"/"+rid(),v),
+   on:(p,cb)=>{const s={p,cb};subs.push(s);setTimeout(()=>cb(getP(read(),p)??null));return()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}}};
+  return api;
+ }
+ if(!/^https:\/\//.test(base))return null;
+ const url=p=>`${base}/${p}.json`;
+ return {mock:false,
+  set:(p,v)=>fetch(url(p),{method:"PUT",body:JSON.stringify(v)}).catch(()=>{}),
+  push:(p,v)=>fetch(url(p),{method:"POST",body:JSON.stringify(v)}).catch(()=>{}),
+  on:(p,cb)=>{let cache=null;const es=new EventSource(url(p));
+   const apply=(e,patch)=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(!m)return;
+    if(m.path==="/"){cache=patch?Object.assign((cache&&typeof cache==="object")?cache:{},m.data):m.data}
+    else{if(!cache||typeof cache!=="object")cache={};const ks=m.path.split("/").filter(Boolean);let a=cache;ks.slice(0,-1).forEach(k=>{if(typeof a[k]!=="object"||a[k]===null)a[k]={};a=a[k]});const last=ks.at(-1);
+     if(patch)a[last]=Object.assign((a[last]&&typeof a[last]==="object")?a[last]:{},m.data);else if(m.data===null)delete a[last];else a[last]=m.data}
+    cb(cache)};
+   es.addEventListener("put",e=>apply(e,false));es.addEventListener("patch",e=>apply(e,true));
+   return()=>es.close()}};
+})();
+const JOIN=new URLSearchParams(location.search).get("join");
+const once=p=>new Promise(res=>{let off=null,done=false;off=NET.on(p,v=>{if(done)return;done=true;setTimeout(()=>off&&off());res(v)})});
+const roomP=p=>`rooms/${S.room}/${p}`;
+const joinURL=()=>location.origin+location.pathname+"?join="+S.room+(NET&&NET.mock?"&mock=1":"");
+let roundOff=null;const listen=(p,cb)=>{if(roundOff)roundOff();roundOff=NET.on(roomP(p),cb)};
+function pub(o){if(!S.net||S.host!==true)return;NET.set(roomP("state"),Object.assign({players:S.np.map(p=>({id:p.id,name:p.name,col:p.col})),cs:C()?C().n:"",at:Date.now()},o))}
+const MSG={lobby:"You're in. Waiting for everyone else.",howto:"Rules are on the big screen.",cases:"The host is picking a case.",intro:"New case! Read the setup on the big screen.",exhibit:"Read the evidence on the big screen.",flip:"Votes are flipping…",hot:"Hot take time. Say it with your chest, or pass.",twist:"Plot twist! Look up.",verdict:"Case closed. Find your title on the big screen.",secverdict:"Notes from the jury are on the big screen.",book:"Flag Book is open on the big screen.",title:"Hang tight.",secintro:"Secret case coming up."};
+function syncPhones(s){if(!S.net||!S.host)return;if(["netvote","netsecret","reflag","vote"].includes(s))return;pub({phase:"watch",msg:MSG[s]||"Eyes on the big screen."})}
+
+/* host screens */
+function lobby(){
+ const url=joinURL();let svg="";try{const q=qrcode(0,"M");q.addData(url);q.make();svg=q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){svg=`<p>QR unavailable</p>`}
+ return `<div class="lobby"><div class="panel qr">${svg}</div><div class="panel"><span class="cap bang">Scan to join the jury</span><p class="lead" style="margin-top:12px">Or open <b style="overflow-wrap:anywhere">${esc(url.replace(/^https?:\/\//,""))}</b></p><p class="code bang">${S.room}</p>
+ <div class="joined" id="jl">${joinedList()}</div></div></div>
+ <div class="row"><button class="btn" data-a="net-start" ${S.np.length>=2?"":"disabled"}>Everyone's in. Start!</button><button class="btn alt sm" data-a="go-title">Cancel</button></div>`;
+}
+function joinedList(){return S.np.length?S.np.map(p=>`<div class="j">${av(p)}<b>${esc(p.name)}</b></div>`).join("")+`<p class="mut" style="width:100%;margin:4px 0 0">${S.np.length} joined · 3 to 6 is best</p>`:`<p class="mut">Waiting for phones…</p>`}
+function voteStatus(){const v=S.nv||{},n=P().filter(p=>v[p.id]).length;
+ return `<div class="panel" id="vs"><span class="cap bang">Vote on your phone</span><div class="joined" style="margin-top:12px">${P().map(p=>`<button class="j ${v[p.id]?"ok":""}" data-a="proxy" data-p="${p.id}" aria-label="Vote for ${esc(p.name)} on this screen">${av(p)}<b>${esc(p.name)}</b><span>${v[p.id]?"locked in ✓":"thinking…"}</span></button>`).join("")}</div><p class="mut" style="margin:10px 0 0;font-weight:700">${n} of ${P().length} voted · phone died? Tap their name to vote on this screen</p></div>`}
+function netvote(){return exhibit(X(),S.ei)+voteStatus()}
+function secStatus(){const d=S.nd||{},n=P().filter(p=>d[p.id]).length;
+ return `<div class="panel" id="vs"><div class="joined">${P().map(p=>`<div class="j ${d[p.id]?"ok":""}">${av(p)}<b>${esc(p.name)}</b><span>${d[p.id]?"done ✓":"writing…"}</span></div>`).join("")}</div><p class="mut" style="margin:10px 0 0;font-weight:700">${n} of ${P().length} done · "done" can mean wrote or skipped. Nobody can tell which.</p></div>`}
+function netsecret(){return `<div class="panel setup"><span class="cap bang" style="background:var(--pink);color:#fff">Secret turns</span><p style="margin-top:14px">Everyone is writing on their own phone, or skipping. When the last person is done, the cases get shuffled and the names swapped.</p></div>${secStatus()}`}
+
+/* phone client */
+const ME={pid:null,st:null,voted:{},sent:{},rf:{},off:null};
+function phoneBoot(){
+ S.room=(JOIN||"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,4);S.net=true;S.host=false;
+ try{const k=JSON.parse(sessionStorage.getItem("fon.me."+S.room));if(k&&k.pid){ME.pid=k.pid;ME.name=k.name;ME.col=k.col}}catch(e){}
+ if(ME.pid)phoneListen();
+ renderPhone();
+}
+function phoneListen(){if(ME.off)ME.off();ME.off=NET.on(roomP("state"),st=>{const prev=ME.st;ME.st=st;if(st&&st.players)S.np=st.players;
+ if(st&&prev&&st.phase!==prev.phase)snd(st.phase==="vote"||st.phase==="secret"||st.phase==="reflag"?"pop":"whoosh");renderPhone()})}
+function phMast(){return `<header class="mast"><span class="logo bang">Flag or not?</span>${S.room?`<span class="tag bang">Room ${esc(S.room)}</span>`:""}</header>`}
+function renderPhone(){
+ const me=ME.pid?{name:ME.name,col:ME.col}:null,st=ME.st;let h="";
+ if(!me){h=`<div class="panel"><span class="cap bang">Join the jury</span>
+  <label class="fld"><span>Room code</span><input id="rc" maxlength="4" value="${esc(S.room)}" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;font-family:Bangers,sans-serif;font-size:28px;letter-spacing:.2em"></label>
+  <label class="fld"><span>Nickname</span><input id="nn" maxlength="14" placeholder="no full names" autocomplete="off"></label></div>
+  <div class="row"><button class="btn" data-a="ph-join">Join</button></div><p class="mut" style="margin:0;font-size:14px">Nicknames only. Nothing about you is saved.</p>`}
+ else if(!st){h=`<div class="panel pass">${av(me)}<h2 class="bang">You're in, ${esc(me.name)}</h2><span class="peek">waiting for the big screen</span></div>`}
+ else{const inGame=(st.players||[]).some(p=>p.id===ME.pid);
+  if(!inGame&&st.phase!=="lobby")h=`<div class="panel pass">${av(me)}<h2 class="bang">Game in progress</h2><p class="lead">You'll be in the next game night. Watch the big screen for now.</p></div>`;
+  else if(st.phase==="vote"){const f=ME.voted[st.seq];
+   h=f?`<div class="panel pass">${av(me)}<span class="peek">locked in: ${F[f].n.toLowerCase()}</span><h2 class="bang">Eyes up!</h2><p class="lead">Votes flip on the big screen when everyone's in.</p></div>`
+   :`${exhibit(st.ex,st.ei,1)}<h2 class="bang" style="font-size:36px;margin:0">${esc(me.name)}, your call?</h2><div class="flags">${["g","y","r"].map(k=>`<button class="fl ${F[k].k}" data-a="ph-vote" data-f="${k}">${flagI()}<b>${F[k].n}</b><small>${F[k].s}</small></button>`).join("")}</div><p class="mut" style="margin:0;font-weight:700">Secret vote. Nobody sees it until the flip.</p>`}
+  else if(st.phase==="secret"){h=ME.sent[st.seq]?`<div class="panel pass">${av(me)}<h2 class="bang">Done.</h2><p class="lead">Nobody knows if you wrote one or skipped. Eyes on the big screen.</p></div>`:secwrite().replace(/data-a="sec-submit"/,'data-a="ph-submit"').replace(/data-a="sec-skip"/,'data-a="ph-skip"')}
+  else if(st.phase==="reflag"){const mine=(st.mine||{})[ME.pid]||[],r=ME.rf[st.seq]||{};
+   if(r.locked)h=`<div class="panel pass">${av(me)}<h2 class="bang">Locked in</h2><p class="lead">${r.ei!=null&&r.f!==mine[r.ei]?"U-turn! Watch the big screen.":"Sticking with your flags. Respect."}</p></div>`;
+   else h=`<div class="panel"><span class="cap bang">One re-flag</span><p style="margin:12px 0 4px">Tap one flag to change it, or keep them all.</p><div style="display:grid;gap:8px">${(st.exs||[]).map((t,i)=>{const f=r.ei===i?r.f:mine[i],lock=r.ei!=null&&r.ei!==i&&r.f!==mine[r.ei];return `<button class="cell ${F[f].k}" style="text-align:left;padding:8px 12px;font-family:'Space Grotesk';font-weight:700;font-size:16px" data-a="ph-cyc" data-e="${i}" ${lock?"disabled":""}>${L[i]}. ${esc(t)} · ${F[f].n}${r.ei===i&&f!==mine[i]?"<em>U-turn</em>":""}</button>`}).join("")}</div></div><div class="row"><button class="btn" data-a="ph-lock">Lock it in</button></div>`}
+  else h=`<div class="panel pass">${av(me)}<span class="peek">${esc(st.cs||"game night")}</span><h2 class="bang" style="font-size:clamp(32px,8vw,52px)">${esc(st.msg||"Eyes on the big screen")}</h2></div>`}
+ app.innerHTML=phMast()+`<main class="stage">${h}</main>`;
+}
+function phoneClick(a,b){
+ if(a==="ph-join"){const rc=document.getElementById("rc").value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4),nn=document.getElementById("nn").value.trim().slice(0,14);
+  if(rc.length!==4){stamp("Check the code","var(--yel)");return}if(!nn){stamp("Add a nickname","var(--yel)");return}
+  S.room=rc;ME.pid="p"+Math.random().toString(36).slice(2,9);ME.name=nn;ME.col=COLS[Math.floor(Math.random()*COLS.length)];
+  try{sessionStorage.setItem("fon.me."+S.room,JSON.stringify({pid:ME.pid,name:nn,col:ME.col}))}catch(e){}
+  NET.set(roomP("players/"+ME.pid),{name:nn,col:ME.col,t:Date.now()});snd("yay");phoneListen();renderPhone();return}
+ const st=ME.st;if(!st)return;
+ if(a==="ph-vote"){ME.voted[st.seq]=b.dataset.f;NET.set(roomP(`votes/${st.seq}/${ME.pid}`),b.dataset.f);snd("pop");stamp("Locked in","#fffaf0");renderPhone();return}
+ if(a==="ph-submit"||a==="ph-skip"){
+  if(a==="ph-submit"){const tx=document.getElementById("sx").value.trim(),q=document.getElementById("sq").value.trim();if(!tx&&!q){stamp("Write something or skip","var(--yel)");return}NET.push(roomP(`subs/${st.seq}`),{story:tx?scrub(tx):"",q:q?scrub(q):""})}
+  NET.set(roomP(`done/${st.seq}/${ME.pid}`),true);ME.sent[st.seq]=1;snd("pop");stamp("Locked in","#fffaf0");renderPhone();return}
+ if(a==="ph-cyc"){const mine=(st.mine||{})[ME.pid]||[],i=+b.dataset.e,r=ME.rf[st.seq]||(ME.rf[st.seq]={}),o=["g","y","r"],cur=r.ei===i?r.f:mine[i],nx=o[(o.indexOf(cur)+1)%3];
+  if(nx===mine[i]){delete r.ei;delete r.f}else{r.ei=i;r.f=nx}snd("pop");renderPhone();return}
+ if(a==="ph-lock"){const r=ME.rf[st.seq]||(ME.rf[st.seq]={});r.locked=1;NET.set(roomP(`reflag/${st.seq}/${ME.pid}`),r.ei!=null?{ei:r.ei,f:r.f}:{keep:true});snd("gavel");renderPhone();return}
+}
+
+function countAll(o){return P().every(p=>o&&o[p.id])}
+app.addEventListener("click",e=>{
+ const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,i=+b.dataset.i;if(a!=="mute")snd("click");
+ if(a.startsWith("ph-")){phoneClick(a,b);return}
+ if(a==="mute"){S.muted=!S.muted;b.textContent=S.muted?"sound off":"sound on";b.setAttribute("aria-pressed",S.muted);return}
+ if(a==="go-players"||a==="go-title"){if(S.lobbyOff){S.lobbyOff();S.lobbyOff=null}if(roundOff){roundOff();roundOff=null}if(S.host)pub({phase:"watch",msg:"The host ended phone mode."});S.net=false;S.host=false;S.np=[]}
+ if(a.startsWith("go-")){go(a.slice(3));return}
+ if(a==="add"){S.names.push("");store("fon.names",S.names);render();document.getElementById("nm"+(S.names.length-1))?.focus();return}
+ if(a==="rm"){S.names.splice(i,1);store("fon.names",S.names);render();return}
+ if(a==="locked"){stamp("13+ only","var(--yel)");snd("buzz");return}
+ if(a==="open"){startCase(i);return}
+ if(a==="to-exhibit"){go("exhibit");snd("pop");return}
+ if(a==="to-vote"){
+  if(S.net){S.seq++;S.nv={};S.flipping=false;const sq=S.seq,x=X();go("netvote");
+   pub({phase:"vote",seq:sq,ei:S.ei,ex:{t:x.t,ctx:x.ctx,who:x.who,story:x.story||"",m:x.m,note:x.note||""}});
+   listen(`votes/${sq}`,v=>{if(sq!==S.seq)return;S.nv=v||{};const el=document.getElementById("vs");if(el&&S.screen==="netvote")el.outerHTML=voteStatus();
+    if(countAll(S.nv)&&!S.flipping&&["netvote","vote"].includes(S.screen)){S.flipping=true;P().forEach((p,i)=>S.votes[i][S.ei]=S.nv[p.id]);pub({phase:"watch",msg:MSG.flip});countdown()}});return}
+  S.vi=0;go("pass");return}
+ if(a==="ready"){go(S.mode==="secret"?"secwrite":"vote");return}
+ if(a==="to-cases"){go(S.how?"cases":"howto");return}
+ if(a==="how-done"){S.how=true;store("fon.how",true);go("cases");return}
+ if(a==="secret"){go("secintro");return}
+ if(a==="sec-start"){
+  if(S.net){S.seq++;S.nd={};const sq=S.seq;let fired=false;go("netsecret");pub({phase:"secret",seq:sq});
+   listen(`done/${sq}`,d=>{if(sq!==S.seq)return;S.nd=d||{};const el=document.getElementById("vs");if(el&&S.screen==="netsecret")el.outerHTML=secStatus();
+    if(countAll(S.nd)&&!fired){fired=true;once(roomP(`subs/${sq}`)).then(v=>{const list=Object.values(v||{}).filter(u=>u&&(u.story||u.q)).map(u=>({story:String(u.story||"").slice(0,240),q:String(u.q||"").slice(0,100)}));startSecret(list)})}});return}
+  S.subs=[];S.mode="secret";S.vi=0;go("pass");return}
+ if(a==="sec-submit"||a==="sec-skip"){
+  if(a==="sec-submit"){const tx=document.getElementById("sx").value.trim(),q=document.getElementById("sq").value.trim();if(!tx&&!q){stamp("Write something or skip","var(--yel)");return}S.subs.push({story:tx?scrub(tx):"",q:q?scrub(q):""})}
+  snd("pop");stamp("Locked in","#fffaf0");S.vi++;
+  if(S.vi<P().length){go("pass");return}
+  S.mode="vote";startSecret(S.subs);S.subs=[];return}
+ if(a==="sec-done"){S.sec=null;S.ci=0;go("cases");return}
+ if(a==="net-host"){S.room=Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random()*24)]).join("");S.net=true;S.host=true;S.np=[];
+  NET.set("rooms/"+S.room,{created:Date.now()});
+  if(S.lobbyOff)S.lobbyOff();S.lobbyOff=NET.on(roomP("players"),v=>{if(S.locked)return;S.np=Object.entries(v||{}).sort((x,y)=>x[1].t-y[1].t).map(([id,p])=>({id,name:String(p.name||"Juror").slice(0,14),col:COLS.includes(p.col)?p.col:COLS[0]}));
+   if(S.screen==="lobby"){const jl=document.getElementById("jl");if(jl)jl.innerHTML=joinedList();const st=document.querySelector('[data-a="net-start"]');if(st)st.disabled=S.np.length<2;snd("pop")}pub({phase:"lobby",msg:MSG.lobby})});
+  S.locked=false;go("lobby");return}
+ if(a==="net-start"){if(S.np.length<2)return;S.locked=true;go(S.how?"cases":"howto");return}
+ if(a==="proxy"){S.vi=P().findIndex(p=>p.id===b.dataset.p);if(S.vi<0)return;S.proxy=true;go("vote");return}
+ if(a==="vote"&&S.net){const p=P()[S.vi];snd("pop");S.proxy=false;go("netvote");NET.set(roomP(`votes/${S.seq}/${p.id}`),b.dataset.f);return}
+ if(a==="vote"){S.votes[S.vi][S.ei]=b.dataset.f;snd("pop");stamp("Locked in","#fffaf0");S.vi++;if(S.vi<P().length)go("pass");else countdown();return}
+ if(a==="hot"){go("hot");return}
+ if(a==="timer"){stop();let left=20;const el=document.getElementById("clk");el.textContent=left;el.classList.remove("low");snd("pop");
+  tm=setInterval(()=>{left--;el.textContent=Math.max(0,left);if(left<=5&&left>0){el.classList.add("low");snd("tick")}if(left<=0){stop();snd("buzz");stamp("Time!","var(--yel)")}},1000);return}
+ if(a==="next"){if(S.ei<NX()-1){S.ei++;go("exhibit")}else if(C().secret){go("secverdict");snd("star");burst(30)}else{S.ei=4;go("twist");shake();snd("sting");stamp("Plot twist!","var(--pink)","#fff")}return}
+ if(a==="to-reflag"){S.first=S.votes.map(r=>r.slice());S.changed={};go("reflag");
+  if(S.net){S.seq++;const sq=S.seq,mine={};P().forEach((p,i)=>mine[p.id]=S.first[i]);pub({phase:"reflag",seq:sq,exs:C().ex.map(x=>x.t),mine});
+   listen(`reflag/${sq}`,v=>{if(sq!==S.seq||S.screen!=="reflag")return;P().forEach((p,i)=>{const r=(v||{})[p.id];if(r&&r.ei!=null&&["g","y","r"].includes(r.f)&&S.first[i][r.ei]!=null){S.votes[i]=S.first[i].slice();S.votes[i][r.ei]=r.f;if(r.f!==S.first[i][r.ei])S.changed[i]=r.ei;else delete S.changed[i]}});render()})}
+  return}
+ if(a==="cyc"){const pi=+b.dataset.p,ei=+b.dataset.e,o=["g","y","r"],cur=S.votes[pi][ei];S.votes[pi][ei]=o[(o.indexOf(cur)+1)%3];
+  if(S.votes[pi][ei]===S.first[pi][ei])delete S.changed[pi];else S.changed[pi]=ei;snd("pop");render();return}
+ if(a==="close"){if(roundOff){roundOff();roundOff=null}closeCase();return}
+ if(a==="nextcase"){const n=S.ci+1;if(CASES[n].teen&&!S.teen){go("cases");return}startCase(n);return}
+ if(a==="wipe"){S.book={};S.done={};store("fon.book",{});store("fon.done",{});render();return}
+});
+app.addEventListener("input",e=>{if(e.target.id==="sx"||e.target.id==="sq"){const pv=document.getElementById("pv");if(pv)pv.innerHTML=secPreview();return}if(e.target.dataset.i!=null){S.names[+e.target.dataset.i]=e.target.value;store("fon.names",S.names)}});
+app.addEventListener("change",e=>{if(e.target.id==="teen"){S.teen=e.target.checked;store("fon.teen",S.teen)}});
+if(JOIN!==null&&NET)phoneBoot();else render();
+}
+
+</script>
+</body>
+</html>
+
